@@ -19,6 +19,30 @@
 
 ---
 
+## 🚦 STATUS
+
+**2026-12-09 — no console primitive. One engine bug found, and closed as ASAN-only.**
+
+| | |
+|:---|:---|
+| Console primitive | ❌ none |
+| Bugs found | **1** — JSC GC-shrink UAF; the 14.40 fork contains the same code |
+| Bugs that survive a console test | **0** |
+| Local harness | ✅ WebCore ASAN shell + one-process page loader, ~20 pages/s |
+| Page fuzzing | 113,700 pages · 7 ASAN signals · all one bug · all closed |
+
+### 🐛 Bugs found
+
+| # | Bug | Location | In 14.40 fork | Console value |
+|:--|:---|:---|:---|:---|
+| 1 | `JSArrayBufferView::finishCreation` reads `butterfly()->indexingHeader()->arrayBuffer()` out of a MarkedBlock already freed by `BlockDirectory::shrink()`, in the same synchronous stack | `JSArrayBufferView.cpp:189`, `JSArrayBufferView.h:250`, `BlockDirectory.cpp:303` | ✅ same code | ⚪ **none** — free and read are the same thread and stack, so there is no window to reclaim the block; glibc keeps the 16 KB chunk mapped; only ASAN observes it |
+
+Reproducer: [`fuzz-wk/gen_shrink_variants6.py`](14.40-research/fuzz-wk/gen_shrink_variants6.py)
+(`pad1` / `pad8`), deterministic 10/10 on the local 627 ASAN shell.
+Analysis: [`12-JSC-GC-SHRINK-UAF.md`](14.40-research/docs/12-JSC-GC-SHRINK-UAF.md).
+
+---
+
 ## 📌 Research status
 
 | Target | Details |
@@ -34,7 +58,8 @@
 | Regression pass (14.23 primitives on 14.40) | ✅ **Done — 43720 and 673f4df both closed** |
 | Reachable-surface census | ✅ **Done** (fingerprint + API census) |
 | Local JSC oracle fuzzing | ✅ **Done — 10 surfaces, 0 findings** |
-| Local WebCore / MiniBrowser build | 🚧 **In progress** (ASAN, 627, D:) |
+| Local WebCore / MiniBrowser build | ✅ **Done — ASAN shell, 627.1.10, headless** |
+| Local WebCore page fuzzing | ✅ **113,700 pages — 1 real bug, closed as ASAN-only** |
 | JS-visible pointer / heap address | ❌ **Not achieved** |
 | Arbitrary memory read/write | ❌ **Not achieved** |
 | Userland code execution | ❌ **Not achieved** |
@@ -78,6 +103,7 @@ and the shape of the remaining blocker is defined by what those measurements ret
 | — | XSLT import-chain UAF (627 fix, `Document.cpp`) | ⚪ Unreachable — `XSLTProcessor` undefined, libxslt not in the image |
 | — | Pixel buffer conversion OOB read (627 `PixelBufferConversion`) | ⚪ Closed from JS — every out-of-bounds `getImageData` reads zeroed |
 | — | Autoscroll `LocalFrame&` lifetime (627 `AutoscrollController`) | ⚪ Inert — console cursor never emits a move with the button held |
+| — | JSC `finishCreation` GC-shrink UAF (local 627 shell, code shared with 14.40) | ⚪ **ASAN-only** — freed block reclaimed by the same stack that reads it; no primitive |
 | — | JSC string / typed-array length mismatch | ❌ **Not found** — 27 probes, 3 fuzz campaigns, 0 divergences |
 | — | Kernel primitive on 14.x | ⚪ **None public**; no 14.x offset table |
 
