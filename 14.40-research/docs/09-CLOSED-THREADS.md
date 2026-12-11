@@ -31,16 +31,10 @@ Logs: 21 `beacons-20261203-231440`, 22 `beacons-20261203-232718`,
 
 ## Still open
 
-No thread from the table above is live. The harness keeps five pages: two reference pages
-(`00-fingerprint`, `05-api-census`) and three oracles that can be re-run after a firmware move
-(`25-intl-url`, `26-array-holes`, `27-dataview-bounds`). New work starts from a candidate that
-has not been tested, not by re-running any row above.
+Nothing from the old probe set. The live harness is only the two reference pages
+(`00-fingerprint`, `05-api-census`). New work starts from a candidate that has not been
+tested, not by re-running any row above.
 
-Local capability that did not exist before this branch:
-
-- `fuzz-wk/fork_jsc_fuzz.cpp` — 10-surface self-checking oracle + raw-JS mode, ASAN +
-  libFuzzer. Campaign 3: ~216k execs, 0 oracle, 0 ASAN.
-- `fuzz-wk/diff_battery.js`, `diff_corpus.js`, `bigint_stress.js` — fork 616 vs upstream 627.
-  Near-identical outside the JIT; one benign empty-match divergence.
-- `fuzz-wk/build_wk_d.sh` — WebCore / MiniBrowser ASAN build, the DOM target this branch was
-  missing. In progress at the time of writing.
+Fresh local capability that did not exist before: `fuzz-wk/fork_jsc_fuzz` with a self-checking
+oracle (string, RegExp, JSON, BigInt, YARR) and `fuzz-wk/yarr_sweep.js`. Both clean on the
+fork; both are generators for the next candidate.
