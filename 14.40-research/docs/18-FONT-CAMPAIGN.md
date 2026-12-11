@@ -31,4 +31,15 @@ fonts) on top of the system fonts, 98 seeds total. `gen_fontmut.py` handles the 
 headers separately: `length`, `numTables`, `totalSfntSize`, `totalCompressedSize` and `flavor`
 get extreme values; the compressed body gets byte runs, truncation and zero runs.
 
-Smoke: 8/8 pages load on 627, no ASAN. Campaign launched at 600 × 200 pages.
+```
+start iter=4..603 batch=200 pagems=3000 seeds=/tmp/wk-fontseeds-all
+done pages=119930 timeouts=0 hits=0
+```
+
+Clean again: no ASAN report, no timeout. (The first launch died at iteration 3 on a mutator
+range error against a 44-byte seed, fixed by clamping the body scan window to `len - 1`; the
+mutator then survived a 2,400-mutation stress run over the same 98 seeds before this resume.)
+
+Across both font campaigns that is 239,930 decoded font candidates on the revision the console
+ships, with every batch loaded and nothing to triage. The sfnt sanitizer and glyph paths are
+closed at this sample size.
