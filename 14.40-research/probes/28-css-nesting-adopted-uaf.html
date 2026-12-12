@@ -118,6 +118,29 @@
     return d;
   }
 
+  function churn(i) {
+    /* Allocate and free selector arrays with the same shape as the shared sheet's,
+       so the document tree's dangling RuleData lands on reused heap rather than on
+       untouched freed bytes. */
+    for (var k = 0; k < 8; k++) {
+      var ch = makeHost();
+      if (!ch.root) continue;
+      var s = new CSSStyleSheet();
+      try {
+        s.replaceSync("* { :has(.c" + ((i + k) & 3) + ") { color: rgb(40, 41, 42); } }");
+      } catch (e) {
+        continue;
+      }
+      adopt(ch.root, s);
+      live.push(s);
+      force(ch.host);
+      var e = document.createElement("b");
+      e.className = "c" + ((i + k) & 3);
+      ch.root.appendChild(e);
+      force(e);
+    }
+  }
+
   function cycle(i) {
     var v = VARIANTS[i % VARIANTS.length];
     var step = function (tag, extra) {
@@ -151,12 +174,34 @@
     force(div);
     step("doc-recalc", { color: getComputedStyle(div).color });
 
-    /* Second resolution pass: shadow tree, same sheet. */
+    /* Second resolution pass: shadow tree, same sheet. This is the build that
+       replaces the shared sheet's selector array; the document tree's RuleData now
+       points at selectors that were deleted underneath it. */
     if (h.root) {
       force(h.root.host);
       var inner = h.root.firstChild;
       if (inner) { force(inner); step("shadow-recalc", { color: getComputedStyle(inner).color }); }
     }
+
+    /* The window the upstream test lives in: match the document again before any
+       mutation rebuilds its rule set. Churn same-shape selector arrays first so the
+       freed memory is actually reused rather than left readable. */
+    step("cross-match-start");
+    churn(i);
+    div.className = "foo";
+    force(div);
+    step("cross-match-color", { color: getComputedStyle(div).color });
+
+    var extra = document.createElement("span");
+    extra.className = "foo";
+    document.body.appendChild(extra);
+    live.push(extra);
+    force(extra);
+    step("cross-match-append", { color: getComputedStyle(extra).color });
+
+    document.body.classList.toggle("t" + (i & 1));
+    force(document.body);
+    step("cross-match-body", { color: getComputedStyle(div).color });
 
     /* Mutation resets nothing in the vulnerable build. */
     step("mutate");

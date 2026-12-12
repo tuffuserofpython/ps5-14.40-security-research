@@ -61,7 +61,12 @@
     "translate3d(1,2,3)",/* 16 */
     "translatez\u0000",  /* 11, NUL inline */
     "translate\u00e9",   /* 10, forces 16-bit string */
-    "translat\u00e9"     /* 9,  forces 16-bit, prefix fails */
+    "translat\u00e9",    /* 9,  forces 16-bit, prefix fails */
+    /* controls: must parse and produce a matrix, proves the fast path is live */
+    "translate3d(1px,2px,3px)",
+    "translatex(1px)",
+    "translate(1px,2px)",
+    "rotate(1deg)"
   ];
 
   /* The exact order from the upstream layout test. */
