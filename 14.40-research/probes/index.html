@@ -53,6 +53,15 @@
   <div class="t">27 - DataView / ArrayBuffer bounds oracle</div>
   <div class="d">Every in-bounds integer read checked against the fill formula; OOB must throw RangeError; constructor ranges, subarray/slice, overlapping set, float round-trip. Auto-runs.</div>
 </a>
+<h2>Open - CVE shortlist</h2>
+<a class="card" href="28-css-nesting-adopted-uaf.html" style="border-color:#d9b06a">
+  <div class="t">28 - CSS nesting + shared adopted stylesheet UAF</div>
+  <div class="d">CVE-2025-24216 / bug 284055. One sheet with a nested <code>:has()</code> rule adopted into document and shadow root, recalc both trees, mutate, re-adopt. No resolved-nesting guard in the fork. Run with ?cycles=N.</div>
+</a>
+<a class="card" href="29-css-transform-fastpath-oob.html" style="border-color:#d9b06a">
+  <div class="t">29 - transform fast-path OOB</div>
+  <div class="d">CVE-2025-24209 / bug 286462. <code>translate</code> / <code>translatez</code> / <code>translate3d</code> at 9-10 bytes read pos[9..11] past the end. Sweep through transform, cssText, setProperty, plus the upstream assignment order. Run with ?reps=N.</div>
+</a>
 <h2>Closed threads</h2>
 <table>
   <tr><th>thread</th><th>probe</th><th>verdict</th></tr>
